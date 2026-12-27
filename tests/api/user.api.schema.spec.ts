@@ -12,6 +12,8 @@ import fs from 'fs';
 
 const TOKEN = process.env.API_TOKEN!;
 
+test.skip(!TOKEN, 'GoRest API token is not configured');
+
 let AUTH_HEADER = {
     Authorization: `Bearer ${TOKEN}`
 };

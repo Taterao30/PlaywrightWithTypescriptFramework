@@ -2,6 +2,11 @@
 
 import { test, expect } from '@playwright/test';
 
+test.skip(
+    !process.env.OAUTH_CLIENT_ID || !process.env.OAUTH_CLIENT_SECRET,
+    'Spotify OAuth credentials are not configured'
+);
+
 let OAUTH_CONFIG = {
     tokenURL: 'https://accounts.spotify.com/api/token',
     clientId: process.env.OAUTH_CLIENT_ID!,
@@ -21,9 +26,7 @@ test.beforeEach('POST -- generate the access token', async ({ request }) => {
     });
     expect(response.status()).toBe(200);
     let jsonResponse = await response.json();
-    console.log('token api response: ', jsonResponse);
     accessToken = jsonResponse.access_token;
-    console.log('access token: ', accessToken);
 });
 
 test('@regression get albums data test', async ({ request }) => {

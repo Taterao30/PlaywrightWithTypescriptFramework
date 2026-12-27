@@ -16,9 +16,7 @@ test.beforeEach('generate the token', async ({ request }) => {
 
     expect(authResponse.status()).toBe(200);
     let jsonResponse = await authResponse.json();
-    console.log('Auth API Response: ', jsonResponse);
     tokenID = jsonResponse.token;
-    console.log('token ---->', tokenID);
 });
 
 

@@ -223,103 +223,10 @@ What the merged report shows:
 
 ---
 
-## 7. Docker Sharding (Parallel Containers)
+## 7. Docker Sharding (Temporarily Removed)
 
-### docker-compose.shard.yml
-
-```yaml
-version: '3.8'
-
-services:
-  shard1:
-    build: .
-    env_file:
-      - config/.env.qa
-    environment:
-      - CI=true
-    volumes:
-      - ./reports-shard1:/app/reports/html-report
-      - ./allure-shard1:/app/allure-results
-      - ./blob-shard1:/app/blob-report
-      - ./rl-shard1:/app/reporting-labs          # reportingLabs
-    command: npx playwright test --project=chromium --shard=1/4
-
-  shard2:
-    build: .
-    env_file:
-      - config/.env.qa
-    environment:
-      - CI=true
-    volumes:
-      - ./reports-shard2:/app/reports/html-report
-      - ./allure-shard2:/app/allure-results
-      - ./blob-shard2:/app/blob-report
-      - ./rl-shard2:/app/reporting-labs          # reportingLabs
-    command: npx playwright test --project=chromium --shard=2/4
-
-  shard3:
-    build: .
-    env_file:
-      - config/.env.qa
-    environment:
-      - CI=true
-    volumes:
-      - ./reports-shard3:/app/reports/html-report
-      - ./allure-shard3:/app/allure-results
-      - ./blob-shard3:/app/blob-report
-      - ./rl-shard3:/app/reporting-labs          # reportingLabs
-    command: npx playwright test --project=chromium --shard=3/4
-
-  shard4:
-    build: .
-    env_file:
-      - config/.env.qa
-    environment:
-      - CI=true
-    volumes:
-      - ./reports-shard4:/app/reports/html-report
-      - ./allure-shard4:/app/allure-results
-      - ./blob-shard4:/app/blob-report
-      - ./rl-shard4:/app/reporting-labs          # reportingLabs
-    command: npx playwright test --project=chromium --shard=4/4
-```
-
-### Run
-
-```bash
-docker-compose -f docker-compose.shard.yml up --build
-```
-
-All 4 containers start simultaneously — true parallel execution.
-
-### Merge reportingLabs report (after the containers finish)
-
-```bash
-npx reporting-labs merge rl-shard1 rl-shard2 rl-shard3 rl-shard4 -o reporting-labs-merged
-open reporting-labs-merged/index.html
-```
-
-Runs on your machine, outside Docker. Each `rl-shardN/` folder already has that container's `index.html` and `report.pdf`.
-
-### Docker vs Local Sharding
-
-```
-Local:
-  Terminal 1: shard 1 → done
-  Terminal 2: shard 2 → done      (manually, one by one)
-  Terminal 3: shard 3 → done
-  Terminal 4: shard 4 → done
-
-Docker Compose:
-  Container 1: shard 1 ─┐
-  Container 2: shard 2  ├─ ALL PARALLEL, one command
-  Container 3: shard 3  │
-  Container 4: shard 4 ─┘
-```
-
-### Memory Tip
-
-4 Chromium containers are heavy. Set Docker Desktop → Settings → Resources → Memory: 4GB+. Use `workers: 1` in playwright.config.ts for Docker to avoid crashes.
+Docker-based sharding files are currently removed. Use the GitHub Actions matrix
+workflow in section 8 for parallel shards.
 
 ---
 
@@ -594,9 +501,6 @@ stage('Merge reportingLabs Report') {                              // reportingL
 
 ```
 project-root/
-├── Dockerfile
-├── .dockerignore
-├── docker-compose.shard.yml        ← Docker sharding
 ├── Jenkinsfile
 ├── .github/
 │   └── workflows/
@@ -638,7 +542,6 @@ reporting-labs.history.json
 |---|---|
 | `merge-reports` fails | Blob reporter not enabled — add `["blob"]` to config |
 | Merged report shows 0 tests | Blob files missing — check blob-report/ folders |
-| Docker containers crash | Memory issue — increase Docker memory to 4GB+, use `workers: 1` |
 | Shard reports show partial tests | Expected — each shard only runs its portion |
 | Uneven test distribution | Normal — Playwright distributes as evenly as possible |
 | GitHub Actions matrix not parallel | Check `fail-fast: false` is set |
@@ -658,10 +561,6 @@ reporting-labs.history.json
 npx playwright test --shard=1/4                       # Run shard 1
 npx playwright test --shard=1/4 --list                # List shard 1 tests
 npx playwright merge-reports --reporter=html ./blobs  # Merge reports
-
-# ── Docker ────────────────────────────
-docker-compose -f docker-compose.shard.yml up --build  # Run 4 shards parallel
-docker-compose -f docker-compose.shard.yml down        # Stop all
 
 # ── Allure ────────────────────────────
 npx allure generate results --clean -o report          # Generate report

@@ -16,7 +16,7 @@ export class LoginPage extends BasePage {
         this.emailId = page.getByRole('textbox', { name: 'E-Mail Address' });
         this.password = page.getByRole('textbox', { name: 'Password' });
         this.loginBtn = page.getByRole('button', { name: 'Login' });
-        this.forgottenPasswordLink = page.getByRole('link', { name: 'Forgotten Password123' }).first();
+        this.forgottenPasswordLink = page.getByRole('link', { name: 'Forgotten Password' }).first();
         this.loginErrorMessage = page.locator('.alert.alert-danger.alert-dismissible');
     }
 
@@ -30,7 +30,6 @@ export class LoginPage extends BasePage {
     }
 
     async doLogin(username: string, password: string): Promise<void> {
-        console.log(`app user creds: ${username} - ${password}`);
         await this.emailId.fill(username);
         await this.password.fill(password);
         await this.loginBtn.click();
