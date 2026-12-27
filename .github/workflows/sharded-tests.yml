@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: 'npm'
@@ -56,7 +56,7 @@ jobs:
       # Per-shard HTML report
       - name: Upload shard HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: html-report-shard-${{ matrix.shard }}
           path: reports/html-report/
@@ -65,7 +65,7 @@ jobs:
       # Per-shard Allure results (raw JSON — for merging later)
       - name: Upload shard Allure results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-results-shard-${{ matrix.shard }}
           path: allure-results/
@@ -74,7 +74,7 @@ jobs:
       # Blob report (for PW HTML merge)
       - name: Upload blob report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-report-shard-${{ matrix.shard }}
           path: blob-report/
@@ -83,7 +83,7 @@ jobs:
       # Per-shard reportingLabs report (index.html + report.pdf + report.json — the JSON is what the merge reads)
       - name: Upload shard reportingLabs report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reporting-labs-shard-${{ matrix.shard }}
           path: reporting-labs/
@@ -96,10 +96,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: 'npm'
@@ -109,7 +109,7 @@ jobs:
 
       # ─── MERGE PW HTML REPORT ──────────────────────────
       - name: Download all blob reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: all-blob-reports
           pattern: blob-report-*
@@ -119,7 +119,7 @@ jobs:
         run: npx playwright merge-reports --reporter=html ./all-blob-reports
 
       - name: Upload merged PW HTML report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: merged-pw-html-report
           path: playwright-report/
@@ -130,7 +130,7 @@ jobs:
         run: npm install -g allure-commandline
 
       - name: Download all Allure results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: all-allure-results
           pattern: allure-results-shard-*
@@ -148,7 +148,7 @@ jobs:
         run: allure generate combined-allure-results --clean -o merged-allure-report
 
       - name: Upload merged Allure report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: merged-allure-report
           path: merged-allure-report/
@@ -158,7 +158,7 @@ jobs:
       # if: always() so this still runs when an Allure step above fails
       - name: Download all reportingLabs reports
         if: always()
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: all-reporting-labs           # one subfolder per shard: all-reporting-labs/reporting-labs-shard-1/ ...
           pattern: reporting-labs-shard-*
@@ -170,7 +170,7 @@ jobs:
 
       - name: Upload merged reportingLabs report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: merged-reporting-labs-report
           path: merged-reporting-labs/
@@ -191,7 +191,7 @@ jobs:
       REPORT_URL: https://naveenanimation20.github.io/OpenCartWebAPIAutomationFramework/runs/${{ github.run_id }}
     steps:
       - name: Download merged reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: merged-reports             # merged-reports/merged-pw-html-report/, merged-allure-report/, merged-reporting-labs-report/
           pattern: merged-*

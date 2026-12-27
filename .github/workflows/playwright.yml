@@ -1,71 +1,83 @@
 name: Playwright Tests
 
 on:
-  schedule:
-    - cron: '30 21 * * 1-5'  # Mon-Fri 8PM IST
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '30 14 * * 1-5'
   workflow_dispatch:
-    inputs:
-      environment:
-        description: 'Select environment'
-        required: true
-        default: 'QA'
-        type: choice
-        options:
-          - QA
-          - stage
-          - dev
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   test:
+    name: Playwright Chromium tests (QA)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: ${{ github.event.inputs.environment || 'QA' }}
+    timeout-minutes: 20
+    environment: QA
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: 'npm'
+          cache: npm
 
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
+      - name: Install Playwright browser and system dependencies
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Install Playwright OS deps only (if cached)
+      - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      # reportingLabs run history: powers the Trend chart, new vs known
-      # failures, flaky dots and "got slower". One history per environment.
       - name: Restore reportingLabs history
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: reporting-labs.history.json
-          key: reporting-labs-history-${{ github.event.inputs.environment || 'QA' }}-${{ github.run_id }}
-          restore-keys: reporting-labs-history-${{ github.event.inputs.environment || 'QA' }}-
+          key: reporting-labs-history-QA-${{ github.run_id }}
+          restore-keys: reporting-labs-history-QA-
 
-      - name: Run tests
+      - name: Validate required OpenCart secrets
+        shell: bash
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          USERNAME: ${{ secrets.USERNAME }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+        run: |
+          missing=()
+          [ -n "$BASE_URL" ] || missing+=(BASE_URL)
+          [ -n "$USERNAME" ] || missing+=(USERNAME)
+          [ -n "$PASSWORD" ] || missing+=(PASSWORD)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Add these secrets to the QA environment: ${missing[*]}"
+            exit 1
+          fi
+          node -e "new URL(process.env.BASE_URL)"
+
+      - name: Run Playwright tests
         run: npx playwright test --project=chromium
         env:
-          ENV: ${{ github.event.inputs.environment || 'QA' }}
+          CI: 'true'
+          ENV: qa
+          TEST_ENV: qa
           BASE_URL: ${{ secrets.BASE_URL }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
@@ -75,26 +87,29 @@ jobs:
           OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
           GRANT_TYPE: ${{ secrets.GRANT_TYPE }}
 
-      - name: Upload HTML Report
+      - name: Upload Playwright HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-html-report-${{ github.run_id }}
           path: reports/html-report/
+          if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload Allure Results
+      - name: Upload Allure results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-results-${{ github.run_id }}
           path: allure-results/
+          if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload reportingLabs Report
+      - name: Upload reportingLabs report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reporting-labs-report-${{ github.run_id }}
           path: reporting-labs/
+          if-no-files-found: warn
           retention-days: 30
