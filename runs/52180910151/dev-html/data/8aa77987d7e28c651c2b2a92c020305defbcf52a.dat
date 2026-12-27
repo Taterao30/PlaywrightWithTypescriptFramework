@@ -1,0 +1,1 @@
+{"method":"GET","url":"/public/v2/users","duration":4,"requestHeaders":{"Authorization":"Bearer "},"responseBody":"Request failed: apiRequestContext.fetch: Invalid URL"}
